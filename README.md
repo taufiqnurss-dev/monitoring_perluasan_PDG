@@ -13,7 +13,7 @@ GitHub Pages (index.html)  ──►  Google Apps Script (Web app)  ──►  G
 2. Menu **Extensions → Apps Script**. Hapus isi `Code.gs`, tempel isi file [`apps-script/Code.gs`](apps-script/Code.gs), lalu simpan.
 3. Pilih fungsi **`setup`** di toolbar → **Run** → izinkan akses (Review permissions → pilih akun → Advanced → Go to … → Allow).
    Sheet **Data** akan terbentuk berisi 4 baris awal, dan folder Drive **Foto Lokasi Pasang Baru** dibuat.
-4. **Project Settings** (ikon roda gigi) → **Script Properties** → **Add script property**:
+4. Kode akses dibuat otomatis oleh `setup()`. Lihat atau ganti di **Project Settings** (ikon roda gigi) → **Script Properties** → `TOKEN`:
    - Property: `TOKEN`
    - Value: kode akses rahasia buatan Anda (misalnya `pln-ppb-2026-xyz`). Kode ini yang dibagikan ke petugas.
 5. **Deploy → New deployment** → ikon roda gigi → **Web app**:

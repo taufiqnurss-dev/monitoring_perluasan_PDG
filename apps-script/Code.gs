@@ -5,7 +5,7 @@
  * Langkah pakai: lihat README.md di repo.
  *  1. Buat Google Sheet baru → Extensions → Apps Script → tempel file ini.
  *  2. Jalankan fungsi setup() sekali (izinkan akses).
- *  3. Project Settings → Script Properties → tambah TOKEN = kode akses rahasia Anda.
+ *  3. setup() membuat kode akses acak di Project Settings → Script Properties → TOKEN (boleh diganti).
  *  4. Deploy → New deployment → Web app (Execute as: Me, Who has access: Anyone).
  */
 
@@ -42,6 +42,9 @@ function setup() {
     sh.getRange(2, 1, seed.length, KEYS.length).setValues(seed.map(r => KEYS.map(k => r[k] || '')));
   }
   getFolder_();
+  // Buat kode akses acak bila belum ada (lihat/ubah di Project Settings → Script Properties → TOKEN)
+  const props = PropertiesService.getScriptProperties();
+  if (!props.getProperty('TOKEN')) props.setProperty('TOKEN', 'pdg-' + Utilities.getUuid().replace(/-/g, '').slice(0, 10));
 }
 
 /* ---------- HTTP ---------- */
