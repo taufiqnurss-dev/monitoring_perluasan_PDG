@@ -1,5 +1,5 @@
 /**
- * Backend Pemantauan Pasang Baru — Google Apps Script
+ * Backend Monitoring Perluasan PB PD ULP Pandeglang — Google Apps Script
  * Data disimpan di sheet "Data", foto di folder Google Drive.
  *
  * Langkah pakai: lihat README.md di repo.
@@ -21,7 +21,7 @@ const COLS = [
   ['jenis', 'Jenis Transaksi'], ['tglBayar', 'Tgl Bayar'], ['durKerja', 'Durasi Hari Kerja'],
   ['durKalender', 'Durasi Hari Kalender'], ['kriteria', 'Kriteria TMP'], ['statusP', 'Status Permohonan'],
   ['koordinat', 'Titik Koordinat'], ['progres', 'Progres (%)'], ['fotoId', 'Foto Lokasi (ID Drive)'],
-  ['fotoAt', 'Foto Diunggah'], ['updatedAt', 'Diperbarui']
+  ['fotoAt', 'Foto Diunggah'], ['updatedAt', 'Diperbarui'], ['fotos', 'Riwayat Foto Progres']
 ];
 const KEYS = COLS.map(c => c[0]);
 
@@ -59,12 +59,14 @@ function handle_(p) {
   try {
     const token = PropertiesService.getScriptProperties().getProperty('TOKEN');
     if (!token || p.token !== token) return out_({ ok: false, error: 'Kode akses salah' });
+    ensureCols_();
     switch (p.action) {
       case 'list':   return out_({ ok: true, rows: list_() });
       case 'update': return locked_(() => update_(p.id, p.field, p.value));
       case 'add':    return locked_(() => add_(p.row || {}));
       case 'delete': return locked_(() => del_(p.id));
-      case 'upload': return locked_(() => upload_(p.id, p.data, p.name));
+      case 'upload': return locked_(() => upload_(p.id, p.data, p.name, p.tahap));
+      case 'delfoto': return locked_(() => delFoto_(p.id, p.fotoId));
       default:       return out_({ ok: false, error: 'Aksi tidak dikenal' });
     }
   } catch (err) {
@@ -121,14 +123,46 @@ function getFolder_() {
   props.setProperty('FOLDER_ID', f.getId());
   return f;
 }
-function upload_(id, dataUrl, name) {
-  if (findRow_(id) < 0) throw new Error('Baris tidak ditemukan');
+// Tambah kolom baru di header bila Sheet dibuat dengan versi lama
+function ensureCols_() {
+  const sh = sheet_(), n = KEYS.length;
+  if (sh.getRange(1, n).getDisplayValue()) return;
+  sh.getRange(1, n).setValue(COLS[n - 1][1]).setFontWeight('bold').setBackground('#fff1a8');
+  sh.getRange(1, n, sh.getMaxRows(), 1).setNumberFormat('@');
+}
+function cell_(r, key) { return sheet_().getRange(r, KEYS.indexOf(key) + 1); }
+function fotos_(r) {
+  let list = [];
+  try { list = JSON.parse(cell_(r, 'fotos').getDisplayValue() || '[]'); } catch (_) {}
+  if (!list.length) {
+    const old = cell_(r, 'fotoId').getDisplayValue();
+    if (old) list.push({ id: old, at: cell_(r, 'fotoAt').getDisplayValue(), tahap: '' });
+  }
+  return list;
+}
+function saveFotos_(id, r, list) {
+  const last = list[list.length - 1];
+  update_(id, 'fotos', JSON.stringify(list));
+  update_(id, 'fotoId', last ? last.id : '');
+  update_(id, 'fotoAt', last ? last.at : '');
+  return { fotoId: last ? last.id : '', fotos: JSON.stringify(list) };
+}
+function upload_(id, dataUrl, name, tahap) {
+  const r = findRow_(id);
+  if (r < 0) throw new Error('Baris tidak ditemukan');
   const m = String(dataUrl || '').match(/^data:(image\/[\w+.-]+);base64,(.+)$/);
   if (!m) throw new Error('Format foto tidak valid');
   const blob = Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], (name || id) + '.jpg');
   const file = getFolder_().createFile(blob);
   file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
-  update_(id, 'fotoId', file.getId());
-  update_(id, 'fotoAt', new Date().toISOString());
-  return { fotoId: file.getId() };
+  const list = fotos_(r);
+  list.push({ id: file.getId(), at: new Date().toISOString(), tahap: String(tahap || '') });
+  return saveFotos_(id, r, list);
+}
+function delFoto_(id, fotoId) {
+  const r = findRow_(id);
+  if (r < 0) throw new Error('Baris tidak ditemukan');
+  const list = fotos_(r).filter(f => f.id !== fotoId);
+  try { DriveApp.getFileById(fotoId).setTrashed(true); } catch (_) {}
+  return saveFotos_(id, r, list);
 }
