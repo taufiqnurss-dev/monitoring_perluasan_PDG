@@ -1,0 +1,276 @@
+<!DOCTYPE html>
+<html lang="id">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width,initial-scale=1">
+<title>Pemantauan Pasang Baru</title>
+<meta name="robots" content="noindex">
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Inter+Tight:wght@600;700&family=Inter:wght@400;500;600&display=swap" rel="stylesheet">
+<style>
+:root{color-scheme:light dark;--bg:light-dark(#f4f7fa,#0c141c);--card:light-dark(#fff,#13202b);--ink:light-dark(#0d1b26,#e6eef5);--mute:light-dark(#5a6b78,#93a6b5);--line:light-dark(#dbe3ea,#25384a);--blue:#0b4f8a;--blue2:light-dark(#0b4f8a,#5aa9e6);--yel:#ffd23f;--ok:light-dark(#18794e,#4cc38a);--bad:light-dark(#d1442f,#ff7a63);--hl:light-dark(#fff6c2,#3a3410)}
+*{box-sizing:border-box;min-width:0}
+body{margin:0;background:var(--bg);color:var(--ink);font:15px/1.5 Inter,system-ui,sans-serif;overflow-x:clip}
+h1,h2,h3{font-family:"Inter Tight",Inter,sans-serif;margin:0;text-wrap:balance;line-height:1.1}
+header{background:var(--blue);color:#fff;padding:22px max(4vw,16px) 0}
+header h1{font-size:clamp(24px,3.4vw,36px)}
+header p{margin:6px 0 16px;color:#cfe2f3;max-width:70ch}
+nav{display:flex;gap:4px;flex-wrap:wrap;align-items:end}
+nav a{color:#dbe9f6;text-decoration:none;padding:12px 18px;border-radius:10px 10px 0 0;font-weight:600;min-height:44px}
+nav a[aria-current=page]{background:var(--bg);color:var(--ink)}
+nav .out{margin-left:auto;background:none;border:0;color:#cfe2f3;font-weight:500}
+a:focus-visible,button:focus-visible,input:focus-visible,select:focus-visible{outline:3px solid var(--yel);outline-offset:1px}
+.band{padding:20px max(4vw,16px) 40px}
+.bar{display:flex;gap:10px;flex-wrap:wrap;align-items:center;margin-bottom:12px}
+.bar .grow{flex:1}
+button{font:600 15px Inter,sans-serif;border:1px solid var(--line);background:var(--card);color:var(--ink);border-radius:8px;padding:10px 14px;min-height:44px;cursor:pointer}
+button.pri{background:var(--blue);border-color:var(--blue);color:#fff}
+button:disabled{opacity:.5;cursor:default}
+input,select{font:16px Inter,sans-serif;color:var(--ink);background:transparent;border:1px solid transparent;border-radius:4px;padding:6px;width:100%}
+input:hover,select:hover{border-color:var(--line)}
+input:focus,select:focus{background:var(--card);border-color:var(--blue2)}
+#q,#tok{background:var(--card);border-color:var(--line);min-height:44px}
+#q{max-width:320px}
+.status{font-size:13px;color:var(--mute)}
+.scroll{overflow:auto;max-height:72vh;border:1px solid var(--line);border-radius:10px;background:var(--card)}
+table{border-collapse:collapse;width:100%;font-size:14px}
+th{position:sticky;top:0;z-index:2;background:light-dark(#e8eef4,#1a2a38);font-weight:600;text-align:center;padding:8px 6px;border:1px solid var(--line);white-space:nowrap}
+th.new{background:light-dark(#fff1a8,#4a4110)}
+td{border:1px solid var(--line);padding:0;vertical-align:middle}
+td.hl input{background:var(--hl)}
+td input{min-width:7em}td.w input{min-width:16em}td.s input{min-width:5em}td.n input{min-width:4em;text-align:right}
+.prog{padding:4px 6px;min-width:13em}
+.coord{display:flex;gap:4px;align-items:center;min-width:19em;padding-right:4px}
+.coord a{font-size:12px;white-space:nowrap;color:var(--blue2)}
+.coord button{min-height:34px;padding:4px 8px;font-size:12px}
+.foto{display:flex;gap:6px;align-items:center;padding:4px 6px;min-width:12em}
+.foto img{width:44px;height:44px;object-fit:cover;border-radius:6px;cursor:zoom-in;border:1px solid var(--line)}
+.foto label{font-size:13px;font-weight:600;color:var(--blue2);cursor:pointer;padding:10px 4px}
+.foto input{display:none}
+.del{border:0;background:none;color:var(--mute);min-height:36px;padding:4px 8px}
+.del:hover{color:var(--bad)}
+.kpis{display:grid;grid-template-columns:repeat(auto-fit,minmax(160px,1fr));gap:12px;margin:16px 0 22px}
+.kpi{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:14px 16px}
+.kpi b{display:block;font:700 clamp(26px,3vw,34px)/1.1 "Inter Tight",sans-serif}
+.kpi span{color:var(--mute);font-size:13px}
+.kpi.warn b{color:var(--bad)}.kpi.good b{color:var(--ok)}
+.finding{font-size:clamp(20px,2.4vw,28px);max-width:40ch}
+.grid2{display:grid;grid-template-columns:minmax(0,1.3fr) minmax(0,1fr);gap:16px}
+.panel{background:var(--card);border:1px solid var(--line);border-radius:12px;padding:16px}
+.panel h3{font-size:17px;margin-bottom:12px}
+.row{display:grid;grid-template-columns:minmax(0,11em) minmax(0,1fr) 3.2em;gap:10px;align-items:center;padding:6px 0;border-bottom:1px solid var(--line);font-size:14px}
+.row:last-child{border:0}
+.row .nm{overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.track{height:14px;background:light-dark(#e8eef4,#1f3142);border-radius:99px;overflow:hidden}
+.track i{display:block;height:100%;border-radius:99px;background:var(--blue2)}
+.row .v{text-align:right;font-variant-numeric:tabular-nums;font-weight:600}
+.fig{position:relative;min-height:300px}.fig>svg{position:absolute;inset:0;width:100%;height:100%}
+.gal{display:grid;grid-template-columns:repeat(auto-fill,minmax(160px,1fr));gap:12px}
+.gal figure{margin:0;background:var(--card);border:1px solid var(--line);border-radius:10px;overflow:hidden}
+.gal img{width:100%;aspect-ratio:4/3;object-fit:cover;display:block;cursor:zoom-in}
+.gal figcaption{padding:8px 10px;font-size:13px}
+.empty{color:var(--mute);padding:20px;text-align:center}
+.legend{display:flex;gap:14px;flex-wrap:wrap;font-size:13px;color:var(--mute);margin-top:8px}
+.legend i{display:inline-block;width:10px;height:10px;border-radius:50%;margin-right:5px;vertical-align:middle}
+dialog{border:0;border-radius:12px;padding:0;max-width:min(92vw,900px);background:var(--card);color:var(--ink)}
+dialog::backdrop{background:#000a}
+dialog img{display:block;max-width:100%;max-height:80vh}
+.dbody{padding:18px}
+.note{font-size:13px;color:var(--mute);margin-top:10px}
+#login{max-width:420px;margin:40px auto;background:var(--card);border:1px solid var(--line);border-radius:12px;padding:24px}
+#login form{display:flex;gap:8px;margin-top:12px}
+[hidden]{display:none!important}
+@media(max-width:800px){.grid2{grid-template-columns:minmax(0,1fr)}}
+@media(prefers-reduced-motion:no-preference){.track i{transition:width .5s ease}}
+</style>
+</head>
+<body>
+<header>
+  <h1>Pemantauan Pasang Baru</h1>
+  <p>Perbarui data permohonan langsung di tabel. Kolom kuning adalah kolom tambahan lapangan: titik koordinat, progres dan foto lokasi. Perubahan tersimpan otomatis ke Google Sheet.</p>
+  <nav><a href="#input" id="t-input">Input Data</a><a href="#dashboard" id="t-dash">Dashboard</a><button class="out" id="logout" hidden>Keluar</button></nav>
+</header>
+
+<main>
+<section id="login" hidden>
+  <h2 style="font-size:22px">Masukkan kode akses</h2>
+  <p class="status" id="lmsg">Kode akses diberikan oleh admin pemantauan.</p>
+  <form id="lform"><input id="tok" type="password" autocomplete="current-password" aria-label="Kode akses" required><button class="pri">Masuk</button></form>
+</section>
+
+<section id="v-input" class="band" hidden>
+  <div class="bar">
+    <button class="pri" id="add">+ Tambah baris</button>
+    <input id="q" type="search" placeholder="Cari nama, ID Pel, no agenda…" aria-label="Cari">
+    <span class="grow"></span>
+    <button id="reload">Muat ulang</button>
+    <button id="csv">Unduh CSV (Excel)</button>
+    <span class="status" id="st">Memuat…</span>
+  </div>
+  <div class="scroll"><table id="sheet"><thead id="th"></thead><tbody id="tb"></tbody></table></div>
+  <datalist id="krit"><option>14 Hari<option>24 Hari<option>Lebih dari 24 Hari</datalist>
+  <p class="note">Koordinat: tekan <b>GPS</b> saat berada di lokasi, atau ketik <b>lintang, bujur</b> (contoh: -0.502, 117.153). Foto otomatis diperkecil sebelum diunggah ke Google Drive.</p>
+</section>
+
+<section id="v-dash" class="band" hidden>
+  <h2 class="finding" id="finding">Memuat data…</h2>
+  <div class="kpis" id="kpis"></div>
+  <div class="grid2">
+    <div class="panel"><h3>Progres per pelanggan</h3><div id="bars"></div></div>
+    <div class="panel"><h3>Sebaran titik lokasi</h3><div class="fig"><svg id="map" role="img" aria-label="Sebaran titik koordinat"></svg></div>
+      <div class="legend"><span><i style="background:var(--ok)"></i>Selesai</span><span><i style="background:var(--blue2)"></i>Berjalan</span><span><i style="background:var(--bad)"></i>Belum mulai</span></div></div>
+  </div>
+  <div class="grid2" style="margin-top:16px">
+    <div class="panel"><h3>Per kriteria TMP</h3><div id="tmp"></div></div>
+    <div class="panel"><h3>Per tarif</h3><div id="tarif"></div></div>
+  </div>
+  <div class="panel" style="margin-top:16px"><h3>Foto lokasi terbaru</h3><div class="gal" id="gal"></div></div>
+</section>
+</main>
+
+<dialog id="dlg"><div id="dlgc"></div></dialog>
+
+<script src="config.js"></script>
+<script>
+{
+const COLS=[
+ ['no','No.','n'],['agenda','No Agenda'],['register','No Register'],['tglMohon','Tgl Mohon','date'],['idpel','ID Pel'],
+ ['nama','Nama','w'],['upi','Upi Entri','s'],['petugas','Petugas Catat'],['tarifLama','Tarif Lama','s'],['dayaLama','Daya Lama','s'],
+ ['tarif','Tarif','s'],['daya','Daya','s'],['jenis','Jenis Transaksi'],['tglBayar','Tgl Bayar','date'],
+ ['durKerja','Durasi Hari Kerja','s hl'],['durKalender','Durasi Hari Kalender','s hl'],['kriteria','Kriteria TMP','hl'],['statusP','Status Permohonan']];
+const STAGES=[[0,'Belum mulai'],[20,'Survey lokasi'],[40,'Persiapan material'],[60,'Pemasangan jaringan'],[80,'Pemasangan APP/kWh'],[100,'Nyala / selesai']];
+const $=id=>document.getElementById(id);
+const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
+const API=window.API_URL||'';
+let token='',rows=[],q='',busy=0;
+try{token=localStorage.getItem('ppb_token')||''}catch(_){}
+
+async function api(body){
+  if(!/^https:\/\/script\.google\.com\//.test(API))throw new Error('URL Apps Script belum diisi di config.js');
+  const r=await fetch(API,{method:'POST',headers:{'Content-Type':'text/plain;charset=utf-8'},body:JSON.stringify({...body,token})});
+  const j=await r.json();
+  if(!j.ok){if(/kode akses/i.test(j.error||''))showLogin(j.error);throw new Error(j.error||'Gagal')}
+  return j;
+}
+function st(t){$('st').textContent=t}
+
+/* ---------- login & routing ---------- */
+function showLogin(msg){token='';try{localStorage.removeItem('ppb_token')}catch(_){}
+  $('login').hidden=false;$('v-input').hidden=$('v-dash').hidden=true;$('logout').hidden=true;if(msg)$('lmsg').textContent=msg}
+$('lform').onsubmit=async e=>{e.preventDefault();token=$('tok').value.trim();$('lmsg').textContent='Memeriksa…';
+  try{await load();try{localStorage.setItem('ppb_token',token)}catch(_){}$('login').hidden=true;$('logout').hidden=false;route()}catch(err){$('lmsg').textContent=err.message}};
+$('logout').onclick=()=>showLogin('Anda sudah keluar.');
+function route(){if(!token)return showLogin();const d=location.hash==='#dashboard';
+  $('v-input').hidden=d;$('v-dash').hidden=!d;
+  $('t-input').toggleAttribute('aria-current',false);$('t-dash').toggleAttribute('aria-current',false);
+  (d?$('t-dash'):$('t-input')).setAttribute('aria-current','page');if(d)renderDash()}
+addEventListener('hashchange',route);
+
+/* ---------- data ---------- */
+const sortKey=r=>Number(String(r.no||'').replace(/\D/g,''))||1e9;
+async function load(){const j=await api({action:'list'});rows=j.rows.sort((a,b)=>sortKey(a)-sortKey(b));
+  st('Tersinkron · '+rows.length+' baris · '+new Date().toLocaleTimeString('id-ID',{hour:'2-digit',minute:'2-digit'}));renderSheet();renderDash()}
+async function refresh(){if(busy||!token)return;const a=document.activeElement;if(a&&$('tb').contains(a))return;try{await load()}catch(e){st('Gagal memuat: '+e.message)}}
+setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);
+$('reload').onclick=()=>{st('Memuat…');refresh()};
+
+const pct=r=>Number(r.progres)||0;
+const stageName=p=>(STAGES.filter(s=>s[0]<=p).pop()||STAGES[0])[1];
+const pcol=p=>p>=100?'var(--ok)':p>0?'var(--blue2)':'var(--bad)';
+const parseC=s=>{const m=String(s||'').match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);if(!m)return null;const a=+m[1],b=+m[2];return Math.abs(a)<=90&&Math.abs(b)<=180?[a,b]:null};
+const img=(id,w)=>`https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${w}`;
+
+/* ---------- sheet ---------- */
+$('th').innerHTML='<tr>'+COLS.map(c=>`<th>${c[1]}</th>`).join('')+'<th class="new">Titik Koordinat</th><th class="new">Progres</th><th class="new">Foto Lokasi</th><th></th></tr>';
+function coordHTML(r){const c=parseC(r.koordinat);
+  return `<div class="coord"><input data-k="koordinat" value="${esc(r.koordinat)}" placeholder="-0.50, 117.15"><button data-gps title="Isi dari GPS perangkat">GPS</button>${c?`<a href="https://www.google.com/maps?q=${c[0]},${c[1]}" target="_blank" rel="noopener">Peta ↗</a>`:''}</div>`}
+function rowHTML(r){
+  const tds=COLS.map(([k,,cls=''])=>`<td class="${cls}"><input type="${cls==='date'?'date':'text'}" data-k="${k}" value="${esc(r[k])}"${k==='kriteria'?' list="krit"':''}></td>`).join('');
+  const p=pct(r);
+  return `<tr data-id="${esc(r.id)}">${tds}
+   <td class="hl">${coordHTML(r)}</td>
+   <td><div class="prog"><select data-k="progres">${STAGES.map(([v,l])=>`<option value="${v}"${v===p?' selected':''}>${v}% · ${l}</option>`).join('')}</select></div></td>
+   <td><div class="foto">${r.fotoId?`<img src="${img(r.fotoId,120)}" alt="Foto lokasi ${esc(r.nama)}" data-zoom="${esc(r.fotoId)}">`:''}<label>${r.fotoId?'Ganti':'Unggah foto'}<input type="file" accept="image/*" capture="environment" data-up></label></div></td>
+   <td><button class="del" title="Hapus baris" data-del>✕</button></td></tr>`}
+function renderSheet(){const f=q.toLowerCase();
+  const list=rows.filter(r=>!f||[r.nama,r.idpel,r.agenda,r.register,r.petugas].some(v=>String(v||'').toLowerCase().includes(f)));
+  $('tb').innerHTML=list.length?list.map(rowHTML).join(''):`<tr><td colspan="${COLS.length+4}" class="empty">${rows.length?'Tidak ada yang cocok dengan pencarian.':'Belum ada data. Klik “Tambah baris”.'}</td></tr>`}
+$('q').oninput=e=>{q=e.target.value;renderSheet()};
+
+async function save(id,k,v){const r=rows.find(x=>x.id===id);if(!r||String(r[k]??'')===String(v))return;
+  r[k]=v;busy++;st('Menyimpan…');
+  try{await api({action:'update',id,field:k,value:v});st('Tersimpan ✓')}catch(e){st('Gagal menyimpan: '+e.message)}finally{busy--}}
+$('tb').addEventListener('change',e=>{const el=e.target,tr=el.closest('tr');if(!tr)return;const id=tr.dataset.id;
+  if(el.dataset.up!==undefined)return upload(id,el.files[0]);
+  const k=el.dataset.k;if(!k)return;save(id,k,el.value.trim());
+  if(k==='koordinat'){const r=rows.find(x=>x.id===id);el.closest('.coord').outerHTML=coordHTML(r)}renderDash()});
+$('tb').addEventListener('click',e=>{const t=e.target,tr=t.closest('tr');
+  if(t.dataset.zoom)return showImg(t.dataset.zoom,t.alt);
+  if(t.dataset.gps!==undefined)return gps(tr.dataset.id,t);
+  if(t.dataset.del!==undefined){const r=rows.find(x=>x.id===tr.dataset.id);
+    confirmBox(`Hapus baris “${r.nama||'tanpa nama'}”? Tindakan ini tidak bisa dibatalkan.`,async()=>{busy++;st('Menghapus…');
+      try{await api({action:'delete',id:r.id});rows=rows.filter(x=>x!==r);renderSheet();renderDash();st('Baris dihapus')}catch(err){st('Gagal menghapus: '+err.message)}finally{busy--}})}});
+function gps(id,btn){if(!navigator.geolocation){st('GPS tidak tersedia di perangkat ini');return}
+  btn.disabled=true;btn.textContent='…';
+  navigator.geolocation.getCurrentPosition(async p=>{const v=p.coords.latitude.toFixed(6)+', '+p.coords.longitude.toFixed(6);
+    await save(id,'koordinat',v);const r=rows.find(x=>x.id===id);btn.closest('.coord').outerHTML=coordHTML(r);renderDash()},
+   err=>{btn.disabled=false;btn.textContent='GPS';st('Gagal ambil lokasi: '+err.message)},{enableHighAccuracy:true,timeout:20000})}
+$('add').onclick=async()=>{const no=Math.max(0,...rows.map(sortKey).filter(n=>n<1e9))+1;busy++;st('Menambah baris…');
+  try{const row={no:String(no),jenis:'PASANG BARU',progres:'0'};const j=await api({action:'add',row});rows.push({...row,id:j.id});q='';$('q').value='';renderSheet();renderDash();st('Baris baru ditambahkan');
+    const inp=document.querySelector(`tr[data-id="${j.id}"] input[data-k=agenda]`);if(inp){inp.scrollIntoView({block:'center'});inp.focus()}}
+  catch(e){st('Gagal menambah: '+e.message)}finally{busy--}};
+
+async function shrink(file){const b=await createImageBitmap(file);const s=Math.min(1,1600/Math.max(b.width,b.height));
+  const c=document.createElement('canvas');c.width=Math.round(b.width*s);c.height=Math.round(b.height*s);c.getContext('2d').drawImage(b,0,0,c.width,c.height);return c.toDataURL('image/jpeg',.82)}
+async function upload(id,file){if(!file)return;busy++;st('Mengunggah foto…');
+  try{const data=await shrink(file);const r=rows.find(x=>x.id===id);
+    const j=await api({action:'upload',id,data,name:(r&&r.idpel||id)+'_'+Date.now()});
+    Object.assign(r,{fotoId:j.fotoId,fotoAt:new Date().toISOString()});renderSheet();renderDash();st('Foto tersimpan ✓')}
+  catch(e){st('Gagal unggah foto: '+e.message)}finally{busy--}}
+
+$('csv').onclick=()=>{const head=[...COLS.map(c=>c[1]),'Titik Koordinat','Progres (%)','Tahap','Foto Lokasi'];
+  const cell=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
+  const lines=[head,...rows.map(r=>[...COLS.map(c=>r[c[0]]),r.koordinat,pct(r),stageName(pct(r)),r.fotoId?'https://drive.google.com/file/d/'+r.fotoId+'/view':''])].map(a=>a.map(cell).join(';'));
+  const url=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
+  const a=document.createElement('a');a.href=url;a.download='pemantauan-pasang-baru.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
+
+/* ---------- dashboard ---------- */
+function bars(el,items,max,suf){el.innerHTML=items.length?items.map(([n,v,col])=>`<div class="row"><span class="nm" title="${esc(n)}">${esc(n)}</span><span class="track"><i style="width:${max?Math.max(2,v/max*100):0}%;background:${col||'var(--blue2)'}"></i></span><span class="v">${v}${suf||''}</span></div>`).join(''):'<div class="empty">Belum ada data</div>'}
+function groupCount(key){const m={};rows.forEach(r=>{const k=String(r[key]||'—');m[k]=(m[k]||0)+1});return Object.entries(m).sort((a,b)=>b[1]-a[1])}
+function renderDash(){const n=rows.length,done=rows.filter(r=>pct(r)>=100).length,avg=n?Math.round(rows.reduce((s,r)=>s+pct(r),0)/n):0;
+  const idle=rows.filter(r=>pct(r)===0).length,over=rows.filter(r=>/lebih/i.test(r.kriteria||'')).length;
+  const noC=rows.filter(r=>!parseC(r.koordinat)).length,noF=rows.filter(r=>!r.fotoId).length;
+  $('finding').textContent=n?`${done} dari ${n} permohonan sudah nyala; rata-rata progres ${avg}%${over?`, ${over} melewati 24 hari`:''}.`:'Belum ada data permohonan.';
+  $('kpis').innerHTML=[['',n,'Total permohonan'],['',avg+'%','Rata-rata progres'],['good',done,'Selesai / nyala'],['warn',idle,'Belum mulai'],['warn',over,'Lebih dari 24 hari'],['',noC,'Tanpa koordinat'],['',noF,'Tanpa foto']]
+    .map(([c,v,l])=>`<div class="kpi ${c}"><b>${v}</b><span>${l}</span></div>`).join('');
+  bars($('bars'),[...rows].sort((a,b)=>pct(a)-pct(b)).map(r=>[r.nama||'(tanpa nama)',pct(r),pcol(pct(r))]),100,'%');
+  const t=groupCount('kriteria');bars($('tmp'),t.map(([k,v])=>[k,v,/lebih/i.test(k)?'var(--bad)':'']),Math.max(1,...t.map(x=>x[1])));
+  const f=groupCount('tarif');bars($('tarif'),f,Math.max(1,...f.map(x=>x[1])));
+  const ph=rows.filter(r=>r.fotoId).sort((a,b)=>String(b.fotoAt||'').localeCompare(a.fotoAt||'')).slice(0,12);
+  $('gal').innerHTML=ph.length?ph.map(r=>`<figure><img src="${img(r.fotoId,400)}" alt="Foto ${esc(r.nama)}" data-zoom="${esc(r.fotoId)}" loading="lazy"><figcaption><b>${esc(r.nama)}</b><br>${pct(r)}% · ${esc(stageName(pct(r)))}</figcaption></figure>`).join(''):'<div class="empty">Belum ada foto lokasi yang diunggah.</div>';
+  drawMap()}
+$('gal').onclick=e=>{const z=e.target.dataset&&e.target.dataset.zoom;if(z)showImg(z,e.target.alt)};
+const ms=$('map');
+function drawMap(){const W=ms.clientWidth,H=ms.clientHeight;if(!W)return;
+  const pts=rows.map(r=>[parseC(r.koordinat),r]).filter(x=>x[0]);
+  if(!pts.length){ms.innerHTML=`<text x="${W/2}" y="${H/2}" text-anchor="middle" fill="currentColor" opacity=".55" font-size="14">Belum ada titik koordinat terisi</text>`;return}
+  let a0=Math.min(...pts.map(p=>p[0][0])),a1=Math.max(...pts.map(p=>p[0][0])),o0=Math.min(...pts.map(p=>p[0][1])),o1=Math.max(...pts.map(p=>p[0][1]));
+  const pad=Math.max(a1-a0,o1-o0,.01)*.15;a0-=pad;a1+=pad;o0-=pad;o1+=pad;const m=24;
+  const sc=Math.min((W-2*m)/(o1-o0),(H-2*m)/(a1-a0)),cx=(W-(o1-o0)*sc)/2,cy=(H-(a1-a0)*sc)/2,X=o=>cx+(o-o0)*sc,Y=a=>cy+(a1-a)*sc;
+  let g='';for(let i=1;i<4;i++)g+=`<line x1="${m}" x2="${W-m}" y1="${H*i/4}" y2="${H*i/4}" stroke="currentColor" opacity=".08"/><line y1="${m}" y2="${H-m}" x1="${W*i/4}" x2="${W*i/4}" stroke="currentColor" opacity=".08"/>`;
+  ms.innerHTML=g+pts.map(([c,r])=>{const x=X(c[1]),y=Y(c[0]),right=x<W-120;
+    return `<a href="https://www.google.com/maps?q=${c[0]},${c[1]}" target="_blank"><circle cx="${x}" cy="${y}" r="7" fill="${pcol(pct(r))}" stroke="var(--card)" stroke-width="2"/>${W>420?`<text x="${right?x+11:x-11}" y="${y+4}" font-size="12" fill="currentColor" text-anchor="${right?'start':'end'}">${esc((r.nama||'').slice(0,22))}</text>`:''}<title>${esc(r.nama)} · ${pct(r)}%</title></a>`}).join('')}
+const ro=new ResizeObserver(drawMap);ro.observe(ms);
+
+/* ---------- dialogs ---------- */
+const dlg=$('dlg');dlg.addEventListener('click',e=>{if(e.target===dlg)dlg.close()});
+function showImg(id,alt){$('dlgc').innerHTML=`<img src="${img(id,1600)}" alt="${esc(alt)}"><div class="dbody" style="text-align:right"><a href="https://drive.google.com/file/d/${encodeURIComponent(id)}/view" target="_blank" rel="noopener">Buka di Drive ↗</a> &nbsp; <button id="cx">Tutup</button></div>`;dlg.showModal();$('cx').onclick=()=>dlg.close()}
+function confirmBox(msg,ok){$('dlgc').innerHTML=`<div class="dbody"><p style="margin:0 0 14px">${esc(msg)}</p><button class="pri" id="cy" style="background:var(--bad);border-color:var(--bad)">Hapus</button> <button id="cn">Batal</button></div>`;
+  dlg.showModal();$('cy').onclick=()=>{dlg.close();ok()};$('cn').onclick=()=>dlg.close()}
+
+/* ---------- start ---------- */
+if(token){$('logout').hidden=false;route();load().catch(e=>st('Gagal memuat: '+e.message))}else showLogin();
+}
+</script>
+</body>
+</html>
