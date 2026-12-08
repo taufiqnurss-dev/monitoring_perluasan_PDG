@@ -186,7 +186,7 @@ const COLS=[
  ['nama','Nama','w'],['upi','Upi Entri','s'],['petugas','Petugas Catat'],['tarifLama','Tarif Lama','s'],['dayaLama','Daya Lama','s'],
  ['tarif','Tarif','s'],['daya','Daya','s'],['jenis','Jenis Transaksi'],['tglBayar','Tgl Bayar','date'],
  ['durKerja','Durasi Hari Kerja','s hl'],['durKalender','Durasi Hari Kalender','s hl'],['kriteria','Kriteria TMP','hl'],['statusP','Status Permohonan']];
-const STAGES=[[0,'Belum mulai','Permohonan sudah bayar, pekerjaan belum dimulai'],[20,'Survey lokasi','Pengecekan lokasi & kebutuhan jaringan'],[40,'Persiapan material','Material & peralatan disiapkan'],[60,'Pemasangan jaringan','Tiang, JTR/SR dipasang'],[80,'Pemasangan APP/kWh','Meter & APP terpasang'],[100,'Nyala / selesai','Pelanggan sudah menyala']];
+const STAGES=[[0,'Belum mulai','Permohonan sudah bayar, pekerjaan belum dimulai'],[20,'Survey lokasi','Pengecekan lokasi & kebutuhan jaringan'],[30,'WO pelaksana belum terbit','Menunggu penerbitan WO ke pelaksana'],[40,'WO pelaksana terbit & persiapan material','WO sudah terbit; material & peralatan disiapkan'],[60,'Pemasangan jaringan','Tiang, JTR/SR dipasang'],[80,'Pemasangan APP/kWh','Meter & APP terpasang'],[100,'Nyala / selesai','Pelanggan sudah menyala']];
 const $=id=>document.getElementById(id);
 const esc=s=>String(s??'').replace(/[&<>"']/g,c=>({'&':'&amp;','<':'&lt;','>':'&gt;','"':'&quot;',"'":'&#39;'}[c]));
 const API=window.API_URL||'';
