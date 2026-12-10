@@ -1,6 +1,6 @@
 /**
  * Backend Monitoring Perluasan PB PD ULP Pandeglang — Google Apps Script
- * Data disimpan di sheet "Data", foto di folder Google Drive.
+ * Data disimpan di sheet "Data", foto & file Reksis (PDF) di folder Google Drive.
  *
  * Langkah pakai: lihat README.md di repo.
  *  1. Buat Google Sheet baru → Extensions → Apps Script → tempel file ini.
@@ -21,7 +21,8 @@ const COLS = [
   ['jenis', 'Jenis Transaksi'], ['tglBayar', 'Tgl Bayar'], ['durKerja', 'Durasi Hari Kerja'],
   ['durKalender', 'Durasi Hari Kalender'], ['kriteria', 'Kriteria TMP'], ['statusP', 'Status Permohonan'],
   ['koordinat', 'Titik Koordinat'], ['progres', 'Progres (%)'], ['fotoId', 'Foto Lokasi (ID Drive)'],
-  ['fotoAt', 'Foto Diunggah'], ['updatedAt', 'Diperbarui'], ['fotos', 'Riwayat Foto Progres']
+  ['fotoAt', 'Foto Diunggah'], ['updatedAt', 'Diperbarui'], ['fotos', 'Riwayat Foto Progres'],
+  ['reksisId', 'Reksis (ID Drive)'], ['reksisNama', 'Reksis Nama File'], ['reksisAt', 'Reksis Diunggah']
 ];
 const KEYS = COLS.map(c => c[0]);
 
@@ -67,6 +68,8 @@ function handle_(p) {
       case 'delete': return locked_(() => del_(p.id));
       case 'upload': return locked_(() => upload_(p.id, p.data, p.name, p.tahap));
       case 'delfoto': return locked_(() => delFoto_(p.id, p.fotoId));
+      case 'reksis': return locked_(() => reksis_(p.id, p.data, p.name));
+      case 'delreksis': return locked_(() => delReksis_(p.id));
       default:       return out_({ ok: false, error: 'Aksi tidak dikenal' });
     }
   } catch (err) {
@@ -127,8 +130,12 @@ function getFolder_() {
 function ensureCols_() {
   const sh = sheet_(), n = KEYS.length;
   if (sh.getRange(1, n).getDisplayValue()) return;
-  sh.getRange(1, n).setValue(COLS[n - 1][1]).setFontWeight('bold').setBackground('#fff1a8');
-  sh.getRange(1, n, sh.getMaxRows(), 1).setNumberFormat('@');
+  const head = sh.getRange(1, 1, 1, n).getDisplayValues()[0];
+  for (let c = 0; c < n; c++) {
+    if (head[c]) continue;
+    sh.getRange(1, c + 1).setValue(COLS[c][1]).setFontWeight('bold').setBackground('#fff1a8');
+    sh.getRange(1, c + 1, sh.getMaxRows(), 1).setNumberFormat('@');
+  }
 }
 function cell_(r, key) { return sheet_().getRange(r, KEYS.indexOf(key) + 1); }
 function fotos_(r) {
@@ -165,4 +172,30 @@ function delFoto_(id, fotoId) {
   const list = fotos_(r).filter(f => f.id !== fotoId);
   try { DriveApp.getFileById(fotoId).setTrashed(true); } catch (_) {}
   return saveFotos_(id, r, list);
+}
+
+/* ---------- Reksis (Rekomendasi Sistem), biasanya PDF ---------- */
+function reksis_(id, dataUrl, name) {
+  const r = findRow_(id);
+  if (r < 0) throw new Error('Baris tidak ditemukan');
+  const m = String(dataUrl || '').match(/^data:(application\/pdf|image\/[\w+.-]+);base64,(.+)$/);
+  if (!m) throw new Error('File Reksis harus PDF atau gambar');
+  const fname = String(name || ('Reksis_' + id + '.pdf')).replace(/[\\/:*?"<>|]/g, '_').slice(0, 120);
+  const file = getFolder_().createFile(Utilities.newBlob(Utilities.base64Decode(m[2]), m[1], fname));
+  file.setSharing(DriveApp.Access.ANYONE_WITH_LINK, DriveApp.Permission.VIEW);
+  const old = cell_(r, 'reksisId').getDisplayValue();
+  if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (_) {} }
+  const at = new Date().toISOString();
+  update_(id, 'reksisId', file.getId());
+  update_(id, 'reksisNama', fname);
+  update_(id, 'reksisAt', at);
+  return { reksisId: file.getId(), reksisNama: fname, reksisAt: at };
+}
+function delReksis_(id) {
+  const r = findRow_(id);
+  if (r < 0) throw new Error('Baris tidak ditemukan');
+  const old = cell_(r, 'reksisId').getDisplayValue();
+  if (old) { try { DriveApp.getFileById(old).setTrashed(true); } catch (_) {} }
+  update_(id, 'reksisId', ''); update_(id, 'reksisNama', ''); update_(id, 'reksisAt', '');
+  return { reksisId: '', reksisNama: '', reksisAt: '' };
 }

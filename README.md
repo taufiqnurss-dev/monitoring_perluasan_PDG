@@ -47,6 +47,6 @@ Setelah ±1 menit halaman tersedia di `https://<username>.github.io/<nama-repo>/
 
 Kolom asli: No., No Agenda, No Register, Tgl Mohon, ID Pel, Nama, Upi Entri, Petugas Catat, Tarif Lama, Daya Lama, Tarif, Daya, Jenis Transaksi, Tgl Bayar, Durasi Hari Kerja, Durasi Hari Kalender, Kriteria TMP, Status Permohonan.
 
-Kolom tambahan: **Titik Koordinat**, **Progres** (0 Belum mulai · 20 Survey lokasi · 30 WO pelaksana belum terbit · 40 WO pelaksana terbit & persiapan material · 60 Pemasangan jaringan · 80 Pemasangan APP/kWh · 100 Nyala/selesai), **Foto Lokasi**.
+Kolom tambahan: **Titik Koordinat**, **Progres** (0 Belum mulai · 20 Survey lokasi · 30 WO pelaksana belum terbit · 40 WO pelaksana terbit & persiapan material · 60 Pemasangan jaringan · 80 Pemasangan APP/kWh · 100 Nyala/selesai), **Foto Lokasi**, **Reksis** (Rekomendasi Sistem, file PDF maks 15 MB; disimpan di folder Drive yang sama).
 
 Data juga bisa diedit langsung di Google Sheet; halaman memuat ulang otomatis setiap 60 detik.

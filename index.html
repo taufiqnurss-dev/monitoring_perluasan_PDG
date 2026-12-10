@@ -49,6 +49,11 @@ td input{min-width:7em}td.w input{min-width:16em}td.s input{min-width:5em}td.n i
 .foto label{font-size:13px;font-weight:600;color:var(--blue2);cursor:pointer;padding:10px 4px;white-space:nowrap}
 .foto input{display:none}
 .foto small{color:var(--mute)}
+.rk{display:flex;gap:6px;align-items:center;padding:4px 6px;min-width:15em;font-size:13px}
+.rk a{color:var(--blue2);font-weight:600;max-width:11em;overflow:hidden;text-overflow:ellipsis;white-space:nowrap}
+.rk label{font-weight:600;color:var(--blue2);cursor:pointer;padding:10px 4px;white-space:nowrap}
+.rk input{display:none}
+.rk .none{color:var(--bad)}
 .del{border:0;background:none;color:var(--mute);min-height:36px;padding:4px 8px}
 .del:hover{color:var(--bad)}
 /* dashboard */
@@ -209,6 +214,8 @@ const stageName=p=>(STAGES.filter(s=>s[0]<=p).pop()||STAGES[0])[1];
 const pcol=p=>p>=100?'var(--ok)':p>0?'var(--blue2)':'var(--bad)';
 const phex=p=>p>=100?'#18794e':p>0?'#1f6fb5':'#d1442f';
 const parseC=s=>{const m=String(s||'').match(/(-?\d+(?:\.\d+)?)\s*[, ]\s*(-?\d+(?:\.\d+)?)/);if(!m)return null;const a=+m[1],b=+m[2];return Math.abs(a)<=90&&Math.abs(b)<=180?[a,b]:null};
+const fileUrl=id=>`https://drive.google.com/file/d/${encodeURIComponent(id)}/view`;
+function reksisHTML(r){return `<div class="rk">${r.reksisId?`<a href="${fileUrl(r.reksisId)}" target="_blank" rel="noopener" title="${esc(r.reksisNama)}">📄 ${esc(r.reksisNama||'Reksis')}</a><label>Ganti<input type="file" accept="application/pdf,image/*" data-rk></label>`:`<span class="none">Belum ada</span><label>+ Unggah PDF<input type="file" accept="application/pdf,image/*" data-rk></label>`}</div>`}
 const img=(id,w)=>`https://drive.google.com/thumbnail?id=${encodeURIComponent(id)}&sz=w${w}`;
 const over=r=>/lebih/i.test(r.kriteria||'');
 const fmtD=s=>{if(!s)return '—';const m=String(s).match(/^(\d{4})-(\d{2})-(\d{2})/);if(!m)return s;return new Date(+m[1],m[2]-1,+m[3]).toLocaleDateString('id-ID',{day:'numeric',month:'short',year:'numeric'})};
@@ -237,7 +244,7 @@ setInterval(()=>{if(document.visibilityState==='visible')refresh()},60000);
 $('reload').onclick=()=>{st('Memuat…');refresh()};
 
 /* ---------- sheet ---------- */
-$('th').innerHTML='<tr>'+COLS.map(c=>`<th>${c[1]}</th>`).join('')+'<th class="new">Titik Koordinat</th><th class="new">Progres</th><th class="new">Foto Progres</th><th></th></tr>';
+$('th').innerHTML='<tr>'+COLS.map(c=>`<th>${c[1]}</th>`).join('')+'<th class="new">Titik Koordinat</th><th class="new">Progres</th><th class="new">Foto Progres</th><th class="new">Reksis (PDF)</th><th></th></tr>';
 function coordHTML(r){const c=parseC(r.koordinat);
   return `<div class="coord"><input data-k="koordinat" value="${esc(r.koordinat)}" placeholder="-6.30, 106.10"><button data-gps title="Isi dari GPS perangkat">GPS</button>${c?`<a href="https://www.google.com/maps?q=${c[0]},${c[1]}" target="_blank" rel="noopener">Peta ↗</a>`:''}</div>`}
 function rowHTML(r){
@@ -247,10 +254,11 @@ function rowHTML(r){
    <td class="hl">${coordHTML(r)}</td>
    <td><div class="prog"><select data-k="progres">${STAGES.map(([v,l])=>`<option value="${v}"${v===p?' selected':''}>${v}% · ${l}</option>`).join('')}</select></div></td>
    <td><div class="foto">${last?`<img src="${img(last.id,120)}" alt="Foto ${esc(r.nama)}" data-zoom="${esc(last.id)}">`:''}<label>+ Foto<input type="file" accept="image/*" capture="environment" data-up></label>${ph.length?`<small>${ph.length} foto</small>`:''}</div></td>
+   <td>${reksisHTML(r)}</td>
    <td><button class="del" title="Hapus baris" data-del>✕</button></td></tr>`}
 function renderSheet(){const f=q.toLowerCase();
   const list=rows.filter(r=>!f||[r.nama,r.idpel,r.agenda,r.register,r.petugas].some(v=>String(v||'').toLowerCase().includes(f)));
-  $('tb').innerHTML=list.length?list.map(rowHTML).join(''):`<tr><td colspan="${COLS.length+4}" class="empty">${rows.length?'Tidak ada yang cocok dengan pencarian.':'Belum ada data. Klik “Tambah baris”.'}</td></tr>`}
+  $('tb').innerHTML=list.length?list.map(rowHTML).join(''):`<tr><td colspan="${COLS.length+5}" class="empty">${rows.length?'Tidak ada yang cocok dengan pencarian.':'Belum ada data. Klik “Tambah baris”.'}</td></tr>`}
 $('q').oninput=e=>{q=e.target.value;renderSheet()};
 
 async function save(id,k,v){const r=rows.find(x=>x.id===id);if(!r||String(r[k]??'')===String(v))return;
@@ -258,6 +266,7 @@ async function save(id,k,v){const r=rows.find(x=>x.id===id);if(!r||String(r[k]??
   try{await api({action:'update',id,field:k,value:v});st('Tersimpan ✓')}catch(e){st('Gagal menyimpan: '+e.message)}finally{busy--}}
 $('tb').addEventListener('change',e=>{const el=e.target,tr=el.closest('tr');if(!tr)return;const id=tr.dataset.id;
   if(el.dataset.up!==undefined)return upload(id,el.files[0]);
+  if(el.dataset.rk!==undefined)return uploadReksis(id,el.files[0]);
   const k=el.dataset.k;if(!k)return;save(id,k,el.value.trim());
   if(k==='koordinat'){const r=rows.find(x=>x.id===id);el.closest('.coord').outerHTML=coordHTML(r)}renderDash()});
 $('tb').addEventListener('click',e=>{const t=e.target,tr=t.closest('tr');
@@ -284,14 +293,26 @@ async function upload(id,file){if(!file)return;const r=rows.find(x=>x.id===id);i
     Object.assign(r,{fotoId:j.fotoId,fotos:j.fotos,fotoAt:new Date().toISOString()});renderSheet();renderDash();if(openId===id)openDetail(id,true);st('Foto tersimpan ✓')}
   catch(e){st('Gagal unggah foto: '+e.message)}finally{busy--}}
 
-$('csv').onclick=()=>{const head=[...COLS.map(c=>c[1]),'Titik Koordinat','Progres (%)','Tahap','Jumlah Foto','Foto Terakhir'];
+const readUrl=f=>new Promise((ok,no)=>{const fr=new FileReader();fr.onload=()=>ok(fr.result);fr.onerror=()=>no(fr.error);fr.readAsDataURL(f)});
+async function uploadReksis(id,file){if(!file)return;const r=rows.find(x=>x.id===id);if(!r)return;
+  const pdf=file.type==='application/pdf'||/\.pdf$/i.test(file.name);
+  if(!pdf&&!/^image\//.test(file.type)){st('File Reksis harus PDF atau gambar');return}
+  if(pdf&&file.size>15e6){st('PDF terlalu besar (maks 15 MB). Kompres dulu lalu unggah lagi.');return}
+  busy++;st('Mengunggah Reksis…');
+  try{let data=pdf?await readUrl(file):await shrink(file);if(pdf)data=data.replace(/^data:[^;]*;/,'data:application/pdf;');
+    const name='Reksis_'+(r.idpel||r.agenda||id)+'_'+(r.nama||'').replace(/[^\w.-]+/g,'_').slice(0,40)+(pdf?'.pdf':'.jpg');
+    const j=await api({action:'reksis',id,data,name});
+    Object.assign(r,{reksisId:j.reksisId,reksisNama:j.reksisNama,reksisAt:j.reksisAt});renderSheet();renderDash();if(openId===id)openDetail(id,true);st('Reksis tersimpan ✓')}
+  catch(e){st('Gagal unggah Reksis: '+e.message)}finally{busy--}}
+
+$('csv').onclick=()=>{const head=[...COLS.map(c=>c[1]),'Titik Koordinat','Progres (%)','Tahap','Jumlah Foto','Foto Terakhir','Reksis'];
   const cell=v=>{v=String(v??'');return /[;"\n]/.test(v)?'"'+v.replace(/"/g,'""')+'"':v};
-  const lines=[head,...rows.map(r=>{const ph=photos(r);return [...COLS.map(c=>r[c[0]]),r.koordinat,pct(r),stageName(pct(r)),ph.length,ph.length?'https://drive.google.com/file/d/'+ph[ph.length-1].id+'/view':'']})].map(a=>a.map(cell).join(';'));
+  const lines=[head,...rows.map(r=>{const ph=photos(r);return [...COLS.map(c=>r[c[0]]),r.koordinat,pct(r),stageName(pct(r)),ph.length,ph.length?fileUrl(ph[ph.length-1].id):'',r.reksisId?fileUrl(r.reksisId):'']})].map(a=>a.map(cell).join(';'));
   const url=URL.createObjectURL(new Blob(['﻿'+lines.join('\r\n')],{type:'text/csv;charset=utf-8'}));
   const a=document.createElement('a');a.href=url;a.download='monitoring-perluasan-pb-pd-pandeglang.csv';a.click();setTimeout(()=>URL.revokeObjectURL(url),1000)};
 
 /* ---------- dashboard ---------- */
-const FILTERS={all:['Total permohonan',()=>true,''],idle:['Belum mulai',r=>pct(r)===0,'warn'],run:['Sedang berjalan',r=>pct(r)>0&&pct(r)<100,''],done:['Selesai / nyala',r=>pct(r)>=100,'good'],over:['Lebih dari 24 hari',over,'warn'],nogeo:['Tanpa koordinat',r=>!parseC(r.koordinat),''],nofoto:['Tanpa foto',r=>!photos(r).length,'']};
+const FILTERS={all:['Total permohonan',()=>true,''],idle:['Belum mulai',r=>pct(r)===0,'warn'],run:['Sedang berjalan',r=>pct(r)>0&&pct(r)<100,''],done:['Selesai / nyala',r=>pct(r)>=100,'good'],over:['Lebih dari 24 hari',over,'warn'],nogeo:['Tanpa koordinat',r=>!parseC(r.koordinat),''],nofoto:['Tanpa foto',r=>!photos(r).length,''],norksis:['Tanpa Reksis',r=>!r.reksisId,'']};
 const visible=()=>rows.filter(FILTERS[filt][1]).filter(r=>!dq||[r.nama,r.idpel,r.agenda].some(v=>String(v||'').toLowerCase().includes(dq)));
 function bars(el,items){const max=Math.max(1,...items.map(x=>x[1]));
   el.innerHTML=items.length?items.map(([n,v,col])=>`<div class="row"><span class="nm" title="${esc(n)}">${esc(n)}</span><span class="track"><i style="width:${Math.max(3,v/max*100)}%;background:${col||'var(--blue2)'}"></i></span><span class="v">${v}</span></div>`).join(''):'<div class="empty">Belum ada data</div>'}
@@ -352,6 +373,8 @@ function openDetail(id,keep){
   <div class="dsec"><h3>Progres pekerjaan</h3><ol class="steps">${STAGES.map(([v,l,d],i)=>{const n=(byStage[l]||[]).length;return `<li class="${i<curIdx||p>=100?'done':i===curIdx?'cur':''}"><span class="dot">${i<curIdx||p>=100?'✓':v}</span><div><b>${esc(l)} <small>${v}%</small></b><small>${esc(d)}${n?` · ${n} foto`:''}</small></div></li>`}).join('')}</ol>
     <label class="status" for="dprog">Ubah tahap progres</label>
     <select id="dprog" class="box" style="margin-top:4px">${STAGES.map(([v,l])=>`<option value="${v}"${v===p?' selected':''}>${v}% · ${l}</option>`).join('')}</select></div>
+  <div class="dsec"><h3>Reksis (Rekomendasi Sistem)</h3>${r.reksisId?`<div class="rk" style="padding:0"><a href="${fileUrl(r.reksisId)}" target="_blank" rel="noopener" style="max-width:none">📄 ${esc(r.reksisNama||'Reksis')}</a></div><p class="note">Diunggah ${esc(fmtT(r.reksisAt))} · <button type="button" id="drkx" class="del" style="padding:0;min-height:0">Hapus</button></p>`:'<div class="empty">Reksis belum diunggah.</div>'}
+    <button type="button" id="drk" style="margin-top:8px">${r.reksisId?'Ganti Reksis':'+ Unggah Reksis (PDF)'}</button><input type="file" id="drkf" accept="application/pdf,image/*" hidden></div>
   <div class="dsec"><h3>Foto progres pekerjaan <small class="status">${ph.length} foto</small></h3>
     ${ph.length?`<div class="gal">${[...ph].reverse().map(f=>`<figure><img src="${img(f.id,400)}" alt="Foto progres ${esc(r.nama)}" data-zoom="${esc(f.id)}" loading="lazy"><button class="x" data-delfoto="${esc(f.id)}" aria-label="Hapus foto">Hapus</button><figcaption><b>${esc(f.tahap||'Tanpa tahap')}</b><br><span class="status">${esc(fmtT(f.at))}</span></figcaption></figure>`).join('')}</div>`:'<div class="empty">Belum ada foto progres.</div>'}</div>
   <div class="dact"><button class="pri" type="button" id="dup">+ Unggah foto progres</button><input type="file" id="dfile" accept="image/*" capture="environment" hidden>
@@ -359,6 +382,9 @@ function openDetail(id,keep){
   $('scrim').hidden=false;$('drawer').hidden=false;if(!keep)$('drawer').scrollTop=0;document.body.style.overflow='hidden';
   $('dclose').onclick=closeDetail;$('dclose').focus({preventScroll:true});
   $('dup').onclick=()=>$('dfile').click();$('dfile').onchange=e=>upload(id,e.target.files[0]);
+  $('drk').onclick=()=>$('drkf').click();$('drkf').onchange=e=>uploadReksis(id,e.target.files[0]);
+  if($('drkx'))$('drkx').onclick=()=>confirmBox('Hapus file Reksis ini? File dipindahkan ke Sampah Google Drive.','Hapus Reksis',async()=>{busy++;st('Menghapus Reksis…');
+    try{const j=await api({action:'delreksis',id});Object.assign(r,j);delete r.ok;renderSheet();renderDash();openDetail(id,true);st('Reksis dihapus')}catch(err){st('Gagal menghapus Reksis: '+err.message)}finally{busy--}});
   $('dprog').onchange=async e=>{await save(id,'progres',e.target.value);renderSheet();renderDash();openDetail(id,true)};
   $('dedit').onclick=()=>{closeDetail();q=r.nama||r.idpel||'';$('q').value=q;location.hash='#input';renderSheet()};
   if(dmap){dmap.remove();dmap=null}
